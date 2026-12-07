@@ -7,9 +7,9 @@ A full-stack job portal built with **Django REST Framework** (backend API) and
 ---
 ## 🚀 Live Links
 
-🌐 Frontend: https://job-portal-s3wy.vercel.app
+🌐 Frontend: 
 
-⚙️ Backend API: https://job-portal-197b.onrender.com
+⚙️ Backend API: 
 
 ## ✅ Features
 
