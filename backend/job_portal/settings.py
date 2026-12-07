@@ -1,17 +1,39 @@
+
 """
 Django settings for job_portal project.
 """
+
 from pathlib import Path
 from datetime import timedelta
+
 from decouple import config, Csv
+import dj_database_url
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-change-this-in-production-please')
+
+# --------------------------------------------------
+# SECURITY SETTINGS
+# --------------------------------------------------
+
+SECRET_KEY = config(
+    'SECRET_KEY',
+    default='django-insecure-change-this-in-production-please'
+)
 
 DEBUG = config('DEBUG', default=True, cast=bool)
 
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
+ALLOWED_HOSTS = config(
+    'ALLOWED_HOSTS',
+    default='localhost,127.0.0.1',
+    cast=Csv()
+)
+
+
+# --------------------------------------------------
+# INSTALLED APPS
+# --------------------------------------------------
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -21,18 +43,23 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
-    # third party
+    # Third-party apps
     'rest_framework',
     'rest_framework_simplejwt',
     'corsheaders',
     'django_filters',
 
-    # local apps
+    # Local apps
     'accounts',
     'companies',
     'jobs',
     'applications',
 ]
+
+
+# --------------------------------------------------
+# MIDDLEWARE
+# --------------------------------------------------
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -45,6 +72,11 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+
+# --------------------------------------------------
+# URL AND APPLICATION SETTINGS
+# --------------------------------------------------
 
 ROOT_URLCONF = 'job_portal.urls'
 
@@ -66,15 +98,25 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'job_portal.wsgi.application'
 
-# ---------------------------------------------------------------------------
-# Database
-# Defaults to SQLite so the project runs instantly with zero setup.
-# To use MySQL (as specified in the tech stack), set USE_MYSQL=True in .env
-# and fill in the MYSQL_* variables, then:
-#   pip install mysqlclient
-#   mysql -u root -p -e "CREATE DATABASE job_portal_db CHARACTER SET utf8mb4;"
-# ---------------------------------------------------------------------------
-if config('USE_MYSQL', default=False, cast=bool):
+
+# --------------------------------------------------
+# DATABASE SETTINGS
+# Render uses PostgreSQL.
+# Local development uses SQLite.
+# --------------------------------------------------
+
+DATABASE_URL = config('DATABASE_URL', default='')
+
+if DATABASE_URL:
+    DATABASES = {
+        'default': dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            ssl_require=not DEBUG,
+        )
+    }
+
+elif config('USE_MYSQL', default=False, cast=bool):
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.mysql',
@@ -86,6 +128,7 @@ if config('USE_MYSQL', default=False, cast=bool):
             'OPTIONS': {'charset': 'utf8mb4'},
         }
     }
+
 else:
     DATABASES = {
         'default': {
@@ -94,46 +137,93 @@ else:
         }
     }
 
+
+# --------------------------------------------------
+# CUSTOM USER MODEL
+# --------------------------------------------------
+
 AUTH_USER_MODEL = 'accounts.User'
 
+
+# --------------------------------------------------
+# PASSWORD VALIDATION
+# --------------------------------------------------
+
 AUTH_PASSWORD_VALIDATORS = [
-    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+    {
+        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'
+    },
 ]
 
+
+# --------------------------------------------------
+# INTERNATIONALIZATION
+# --------------------------------------------------
+
 LANGUAGE_CODE = 'en-us'
+
 TIME_ZONE = 'Asia/Kolkata'
+
 USE_I18N = True
+
 USE_TZ = True
 
-STATIC_URL = 'static/'
+
+# --------------------------------------------------
+# STATIC AND MEDIA FILES
+# --------------------------------------------------
+
+STATIC_URL = '/static/'
+
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
 MEDIA_URL = '/media/'
+
 MEDIA_ROOT = BASE_DIR / 'media'
+
+
+# --------------------------------------------------
+# DEFAULT PRIMARY KEY
+# --------------------------------------------------
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# ---------------------------------------------------------------------------
-# REST Framework / JWT
-# ---------------------------------------------------------------------------
+
+# --------------------------------------------------
+# DJANGO REST FRAMEWORK / JWT
+# --------------------------------------------------
+
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
+
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticatedOrReadOnly',
     ),
+
     'DEFAULT_FILTER_BACKENDS': (
         'django_filters.rest_framework.DjangoFilterBackend',
         'rest_framework.filters.SearchFilter',
         'rest_framework.filters.OrderingFilter',
     ),
+
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+
     'PAGE_SIZE': 10,
 }
+
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(hours=6),
@@ -141,10 +231,26 @@ SIMPLE_JWT = {
     'ROTATE_REFRESH_TOKENS': True,
 }
 
+
+# --------------------------------------------------
+# CORS SETTINGS
+# --------------------------------------------------
+
 CORS_ALLOWED_ORIGINS = config(
     'CORS_ALLOWED_ORIGINS',
     default='http://localhost:3000,http://127.0.0.1:3000',
     cast=Csv(),
 )
+
 CORS_ALLOW_CREDENTIALS = True
-STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+
+
+# --------------------------------------------------
+# CSRF SETTINGS
+# --------------------------------------------------
+
+CSRF_TRUSTED_ORIGINS = config(
+    'CSRF_TRUSTED_ORIGINS',
+    default='http://localhost:3000,http://127.0.0.1:3000',
+    cast=Csv(),
+)
